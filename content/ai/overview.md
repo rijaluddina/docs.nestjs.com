@@ -113,7 +113,7 @@ export class RepliesService {
 | --- | --- |
 | `text` | The answer: the text of the last model call |
 | `finishReason` | Why the model stopped: `'stop'`, `'length'` when it reached `maxOutputTokens`, or `'tool-calls'` when it still asked for tools after `maxSteps` model calls |
-| `usage` | The tokens of every model call, summed: `inputTokens`, `outputTokens`, `totalTokens`, `cachedInputTokens` and `reasoningTokens` |
+| `usage` | The tokens of every model call, summed: `inputTokens`, `outputTokens`, `totalTokens`, `cachedInputTokens`, `cacheWriteInputTokens` and `reasoningTokens` |
 | `cost` | What the call cost, for models with `pricing` |
 | `steps` | One per model call, with its text, tool calls, usage, and the attempts it took |
 | `toolCalls`, `toolResults` | The tools the model called, with their input, and what each returned or why it failed |
@@ -303,9 +303,10 @@ Use a dedicated `@ai-sdk/*` package when you need a feature the OpenAI API does 
 | --- | --- | --- |
 | `models` | | The models, by name: a `LanguageModel`, or `{{ '{' }} model, ... {{ '}' }}` with the settings below. Required unless `embeddingModels` names a model |
 | `models.*.fallback` | | The names of the models tried, in order, when this one fails |
-| `models.*.pricing` | | `input`, `output` and `cachedInput`: prices per million tokens |
-| `models.*.timeout`, `retry`, `resilience` | | The model's own policies, which win over `defaults`, as its generation settings do |
+| `models.*.pricing` | | `input`, `output`, `cachedInput` and `cacheWriteInput`: prices per million tokens |
+| `models.*.timeout`, `chunkTimeout`, `retry`, `resilience` | | The model's own policies, which win over `defaults`, as its generation settings do |
 | `defaults.timeout` | `'60s'` | How long an attempt may take; `false` for no limit |
+| `defaults.chunkTimeout` | | How long `streamText()` may wait between two chunks; `false` for none. See [Retries, timeouts and fallback](/ai/models#retries-timeouts-and-fallback) |
 | `defaults.retry` | 3 attempts, from `'1s'` | The options of `RetryPolicy`: `attempts`, `backoff` (`delay`, `factor`, `maxDelay`, `jitter`, or a function), `retryIf`; `false` for none |
 | `defaults.resilience` | | A policy, or the name of a `ResilienceService` preset, in place of `retry` and `timeout` |
 | `defaults.maxSteps` | `10` | The model calls one call makes while the model asks for tools, and one durable run (whose own default is `25`) |
@@ -320,7 +321,7 @@ Use a dedicated `@ai-sdk/*` package when you need a feature the OpenAI API does 
 | `modelNames` | | More model names `@InjectModel()` may inject, for classes loaded after the module is defined. Top level of `forRootAsync()` |
 | `embeddingModelNames` | | The same for `@InjectEmbeddingModel()`. Top level of `forRootAsync()` |
 
-Every option of `defaults` is also an option of each call, which wins. `timeout`, `retry`, `resilience` and the generation settings are also settings of a model's definition, which win over `defaults`.
+Every option of `defaults` is also an option of each call, which wins. `timeout`, `chunkTimeout`, `retry`, `resilience` and the generation settings are also settings of a model's definition, which win over `defaults`.
 
 #### Example
 

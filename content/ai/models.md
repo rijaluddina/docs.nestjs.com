@@ -20,7 +20,7 @@ import { AiModule } from '@nestjs/ai';
       models: {
         default: {
           model: anthropic('claude-opus-5-5'),
-          pricing: { input: 4, output: 20, cachedInput: 0.2 },
+          pricing: { input: 4, output: 20, cachedInput: 0.2, cacheWriteInput: 5 },
           maxOutputTokens: 4_000,
           fallback: 'backup',
         },
@@ -42,7 +42,7 @@ Each setting resolves independently: the call, then the model's definition, then
 
 | Settings | Set on |
 | --- | --- |
-| `timeout`, `retry`, `resilience` | The call, the model, `defaults` |
+| `timeout`, `chunkTimeout`, `retry`, `resilience` | The call, the model, `defaults` |
 | `maxOutputTokens`, `temperature`, `providerOptions`, `headers` | The call, the model, `defaults` |
 | `maxSteps`, `budget` | The call, `defaults` |
 | `fallback` | The call, the model |
@@ -88,6 +88,16 @@ Model providers fail: they answer 429 when you send too much, 529 when they are 
 - **`timeout`**: a `TimeoutPolicy`, `'60s'` by default, per attempt: until the whole answer for `generateText()` and `generateObject()`, until the first chunk for `streamText()`. The time tools take doesn't count, since the model has answered by then. `false` turns it off.
 - **`retry`**: a `RetryPolicy`, with its options: `attempts` (3 by default, the first included), `backoff` (from `'1s'`, doubling up to `'30s'`; jitter defaults to `full`, except with `factor: 1`, where it defaults to `none`) and `retryIf`. Set `backoff.factor` to `1` to configure a fixed delay. What the provider marks retryable is retried, 408, 409, 429 and 5xx responses and failed connections, and so are timeouts. A `retry-after` header is honored, and one that asks for longer than `backoff.maxDelay` moves on to the fallback instead. `retry: false` turns retries off.
 - **`fallback`**: the models tried, in order, once the model's retries have run out, each under its own policies. A call sets its own with `fallback: ['default']`, or none with `fallback: false`, and `fallbackIf` narrows which failures move on.
+
+`timeout` stops at the first chunk of a stream. `chunkTimeout` limits the wait between two chunks of `streamText()` after that, starting at the first chunk with content, so a stall right after a thinking block opens isn't caught. A stream that stalls for longer fails with `AiModelError`, without a retry or a fallback, since part of the answer was sent. It has no default: set it above the longest pause you expect, such as a model that reasons silently or a tool the provider runs. It works with any `resilience` policy, `generateText()` and `generateObject()` ignore it, and `false` turns off one set for the model or in `defaults`. It needs `@nestjs/ai` 1.1.0 or later; with `ai` before 7.0.136, the time tools take counts as a pause.
+
+```typescript
+const answer = this.ai.streamText({
+  prompt: question,
+  timeout: '15s', // Until the first chunk
+  chunkTimeout: '30s', // Between two chunks after it
+});
+```
 
 When no custom `resilience` policy is selected, a call can change its `timeout` and `retry`; it can always set its own `fallback`:
 
@@ -232,7 +242,7 @@ const usage = new Logger('Usage');
         // US dollars per million tokens
         default: {
           model: anthropic('claude-opus-5-5'),
-          pricing: { input: 4, output: 20, cachedInput: 0.2 },
+          pricing: { input: 4, output: 20, cachedInput: 0.2, cacheWriteInput: 5 },
         },
       },
       onUsage: (event) =>
@@ -252,8 +262,8 @@ export class AppModule {}
 | `model` | The model that answered: `name`, `provider`, `modelId` |
 | `step`, `attempt` | The model call's step in the call (from 0), and the attempt of this model for it (from 1) |
 | `fallback`, `stream` | Whether a fallback model answered, and whether the call was streamed |
-| `usage` | `inputTokens` (cached ones included), `outputTokens`, `totalTokens`, `cachedInputTokens`, `reasoningTokens` |
-| `cost` | The input tokens not read from the cache at `input`, the cached ones at `cachedInput` (default: `input`), and the output tokens at `output`; `undefined` without `pricing` |
+| `usage` | `inputTokens` (cached ones included), `outputTokens`, `totalTokens`, `cachedInputTokens`, `cacheWriteInputTokens`, `reasoningTokens` |
+| `cost` | The input tokens read from the prompt cache at `cachedInput` and those written to it at `cacheWriteInput` (both default to `input`), the other ones at `input`, and the output tokens at `output`; `undefined` without `pricing` |
 | `durationMs`, `finishReason` | How long the model call took, and why the model stopped |
 
 A call can take its own `onUsage` too, which is called after the module's. What a listener throws is logged, and never fails the call. The store meters the assistant's tokens per customer:

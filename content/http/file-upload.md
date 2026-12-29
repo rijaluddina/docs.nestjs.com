@@ -294,7 +294,7 @@ To accept `multipart/form-data` without allowing file uploads, use the `NoFilesI
 ```typescript
 @Post('upload')
 @UseInterceptors(NoFilesInterceptor())
-handleMultiPartData(@Body() body) {
+handleMultiPartData(@Body() body: Record<string, unknown>) {
   console.log(body)
 }
 ```
@@ -368,18 +368,6 @@ MulterModule.registerAsync({
   useExisting: ConfigService,
 });
 ```
-
-You can also pass `extraProviders` to the `registerAsync()` method. These providers are merged with the module's providers.
-
-```typescript
-MulterModule.registerAsync({
-  imports: [ConfigModule],
-  useClass: ConfigService,
-  extraProviders: [MyAdditionalProvider],
-});
-```
-
-This is useful when the factory function or the class constructor needs additional dependencies.
 
 #### Memory usage and storage
 
@@ -606,14 +594,17 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import {
   FileStreamInterceptor,
-  MultipartFileStream,
+  type MultipartFileStream,
 } from '@nestjs/platform-fastify/multipart';
 
 @Post('upload')
 @UseInterceptors(
   FileStreamInterceptor('file', { limits: { fileSize: 1024 * 1024 * 1024 } }),
 )
-async uploadFile(@UploadedFile() file: MultipartFileStream, @Body() body) {
+async uploadFile(
+  @UploadedFile() file: MultipartFileStream,
+  @Body() body: Record<string, unknown>,
+) {
   const path = join('uploads', randomUUID());
   await pipeline(file.stream, createWriteStream(path));
   return { originalname: file.originalname, path, body };
@@ -731,7 +722,7 @@ getFile(@Res({ passthrough: true }) res: Response): StreamableFile {
 
 ##### Stream errors
 
-With the Express adapter, if the stream emits an error before any data has been sent, the client receives a `400 Bad Request` response, and the error is logged. Starting with NestJS v12.2, the response body no longer contains the error message, which may include the path of the file. If data has already been sent, the response is ended. To customize this behavior, pass a handler to the `setErrorHandler()` method:
+With the Express adapter, if the stream emits an error before any data has been sent, the client receives a `400 Bad Request` response, and the error is logged. Starting with NestJS v12.2, the response body no longer contains the error message, which may include the path of the file. If data has already been sent, the connection is closed abruptly rather than ended, so that a truncated file cannot be mistaken for a complete one. To customize this behavior, pass a handler to the `setErrorHandler()` method:
 
 ```typescript
 @Get()

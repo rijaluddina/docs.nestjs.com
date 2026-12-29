@@ -6,7 +6,6 @@ To begin using it, we first install the required dependencies. In this chapter, 
 
 ```bash
 $ npm install --save @nestjs/sequelize sequelize sequelize-typescript mysql2
-$ npm install --save-dev @types/sequelize
 ```
 
 Once the installation process is complete, we can import the `SequelizeModule` into the root `AppModule`.
@@ -376,7 +375,7 @@ Suppose you have an `Album` entity stored in its own database.
 
 ```typescript
 const defaultOptions = {
-  dialect: 'postgres',
+  dialect: 'postgres' as const,
   port: 5432,
   username: 'user',
   password: 'password',

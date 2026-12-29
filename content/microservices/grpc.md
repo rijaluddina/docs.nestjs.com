@@ -530,7 +530,7 @@ The `@GrpcStreamMethod()` decorator provides the function parameter as an RxJS `
 bidiHello(messages: Observable<any>, metadata: Metadata, call: ServerDuplexStream<any, any>): Observable<any> {
   const subject = new Subject();
 
-  const onNext = message => {
+  const onNext = (message: any) => {
     console.log(message);
     subject.next({
       reply: 'Hello, world!'
@@ -577,7 +577,7 @@ Let's start by implementing `BidiHello`, which supports full-duplex interaction.
 ```typescript
 @GrpcStreamCall()
 bidiHello(requestStream: any) {
-  requestStream.on('data', message => {
+  requestStream.on('data', (message: any) => {
     console.log(message);
     requestStream.write({
       reply: 'Hello, world!'
@@ -595,7 +595,7 @@ Next, implement the `LotsOfGreetings` method.
 ```typescript
 @GrpcStreamCall()
 lotsOfGreetings(requestStream: any, callback: (err: unknown, value: HelloResponse) => void) {
-  requestStream.on('data', message => {
+  requestStream.on('data', (message: any) => {
     console.log(message);
   });
   requestStream.on('end', () => callback(null, { reply: 'Hello, world!' }));
@@ -691,10 +691,8 @@ Likewise, to read the metadata in handlers annotated with the `@GrpcStreamMethod
 
 To send metadata back from the handler, use the `ServerDuplexStream#sendMetadata()` method (on the third handler argument).
 
-To read metadata from within [call stream handlers](/microservices/grpc#call-stream-handler) (handlers annotated with the `@GrpcStreamCall()` decorator), listen to the `metadata` event on the `requestStream` reference, as follows:
+To read metadata from within [call stream handlers](/microservices/grpc#call-stream-handler) (handlers annotated with the `@GrpcStreamCall()` decorator), read the `metadata` property of the `requestStream` reference, as follows:
 
 ```typescript
-requestStream.on('metadata', (metadata: Metadata) => {
-  const meta = metadata.get('X-Meta');
-});
+const meta = requestStream.metadata.get('X-Meta');
 ```

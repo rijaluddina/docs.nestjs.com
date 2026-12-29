@@ -227,6 +227,21 @@ Here, `health/*splat` also skips the middleware for `/health/ready`. It doesn't 
 
 A path that starts with a parameter, such as `:lang/login`, is matched against the whole path of the request, including the global prefix and the version, so it may exclude more routes than you expect. Start the path with static text where you can. Starting with NestJS v12.7, of the paths that start with a wildcard, only a single wildcard (`*path` or `{{ '{' }}*path{{ '}' }}`) is matched without the global prefix and the version.
 
+With header, media type, or custom [versioning](/http/versioning), an exclusion with a `version` applies only to requests for that version. An exclusion without a `version`, or with `version: VERSION_NEUTRAL`, applies to **every** version of the path, including versions served by another controller. If middleware must still run for those versions, list the ones to exclude:
+
+```typescript
+consumer
+  .apply(AuthMiddleware)
+  .exclude({
+    path: 'cats',
+    method: RequestMethod.GET,
+    version: [VERSION_NEUTRAL],
+  })
+  .forRoutes('*splat');
+```
+
+Here, `AuthMiddleware` is skipped only for requests that don't specify a version. It runs for every request that does, even when the version-neutral route handles it.
+
 #### Functional middleware
 
 The `LoggerMiddleware` class we've been using is minimal: it has no members, no additional methods, and no dependencies. Middleware like this can be defined as a plain function instead of a class. This type of middleware is called **functional middleware**. Let's convert the logger middleware from a class into a function to illustrate the difference:
@@ -327,7 +342,7 @@ export class AuthMiddleware implements NestMiddleware {
     if (!user) {
       throw new UnauthorizedException();
     }
-    req['user'] = user;
+    (req as Request & { user: unknown }).user = user;
     next();
   }
 }
@@ -344,6 +359,6 @@ use(req: Request, res: Response, next: NextFunction) {
 }
 ```
 
-> warning **Warning** Because middleware runs before a route handler is selected, only **global** exception filters (registered with `app.useGlobalFilters()` or the `APP_FILTER` token) catch exceptions thrown from middleware. Method-scoped and controller-scoped filters are not invoked, and binding filters to a middleware class with `@UseFilters()` is not supported.
+> warning **Warning** Because middleware runs before a route handler is selected, only **global** exception filters (registered with `app.useGlobalFilters()` or the `APP_FILTER` token) catch exceptions thrown from middleware. Method-scoped and controller-scoped filters are not invoked. A filter bound to the middleware class or to its `use()` method with `@UseFilters()` applies only when it is passed as an instance, such as `@UseFilters(new HttpExceptionFilter())`. A filter class is not applied, and Nest logs a warning.
 
 > info **Hint** Middleware registered with `app.use()` is handled by the underlying HTTP platform (Express or Fastify), not by Nest's `MiddlewareModule`. Prefer throwing errors (or calling `next(err)`) from middleware bound with the `MiddlewareConsumer`, so that the exceptions layer can process them.
