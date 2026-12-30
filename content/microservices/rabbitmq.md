@@ -82,7 +82,7 @@ The `options` property is specific to the chosen transporter. The <strong>Rabbit
   </tr>
   <tr>
     <td><code>socketOptions</code></td>
-    <td>Additional socket options (see <a href="https://amqp-node.github.io/amqplib/channel_api.html#connect" rel="nofollow" target="_blank"><code>connect()</code> in the amqplib documentation</a>)</td>
+    <td>Options of the connection manager (<a href="https://github.com/jwalton/node-amqp-connection-manager" rel="nofollow" target="_blank">amqp-connection-manager</a>): <code>heartbeatIntervalInSeconds</code>, <code>reconnectTimeInSeconds</code>, and <code>connectionOptions</code>. Put the socket options of <a href="https://amqp-node.github.io/amqplib/channel_api.html#connect" rel="nofollow" target="_blank"><code>connect()</code> in the amqplib documentation</a>, such as TLS certificates or <code>clientProperties</code>, in <code>connectionOptions</code>: at the top level of <code>socketOptions</code>, they are not passed to amqplib</td>
   </tr>
   <tr>
     <td><code>headers</code></td>
@@ -352,13 +352,13 @@ this.client.status.subscribe((status: RmqStatus) => {
 });
 ```
 
-> info **Hint** The `RmqStatus` type is imported from the `@nestjs/microservices` package.
+> info **Hint** The `RmqStatus` type is imported from the `@nestjs/microservices` package. For `status` to emit `RmqStatus` values, declare the client as `ClientProxy<RmqEvents, RmqStatus>`. With a client declared as `ClientProxy`, `status` is typed as a stream of strings, so in TypeScript's strict mode, the callback above does not compile.
 
 Similarly, you can subscribe to the server's `status` stream to receive notifications about the server's status:
 
 ```typescript
 const server = app.connectMicroservice<MicroserviceOptions>(...);
-server.status.subscribe((status: RmqStatus) => {
+server.status.subscribe((status) => {
   console.log(status);
 });
 ```
@@ -373,7 +373,7 @@ this.client.on('error', (err) => {
 });
 ```
 
-> info **Hint** For `on()` to know the events, declare the client with the events type of the transporter, `ClientProxy<RmqEvents>`. A client declared as `ClientProxy` accepts no event name, so the call does not compile.
+> info **Hint** For `on()` to know the events, declare the client with the events type of the transporter, as in `ClientProxy<RmqEvents, RmqStatus>`. A client declared as `ClientProxy` accepts no event name, so the call does not compile.
 
 Similarly, you can listen to the server's internal events:
 

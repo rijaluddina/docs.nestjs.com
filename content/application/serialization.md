@@ -10,7 +10,7 @@ Nest provides two built-in interceptors that apply these rules declaratively:
 
 - `StandardSchemaSerializerInterceptor` validates and transforms responses with a schema written in [Zod](https://zod.dev/), [Valibot](https://valibot.dev/), [ArkType](https://arktype.io/), or any other [Standard Schema](https://standardschema.dev/) compatible library. See [Schema-based serialization](#schema-based-serialization).
 
-> info **Hint** Neither interceptor serializes [StreamableFile](/http/file-upload#streaming-files) responses.
+> info **Hint** Neither interceptor serializes a response that is a [StreamableFile](/http/file-upload#streaming-files) or binary data, such as a `Buffer`.
 
 A [streamed response](/http/streaming-responses#interceptors) is serialized one object at a time on HTTP routes: each object that an async generator, an object-mode `Readable`, or a `ReadableStream` yields goes through the interceptor before it is sent as a line of JSON. Strings and binary chunks are sent unchanged.
 
@@ -50,7 +50,7 @@ findOne(): UserEntity {
 }
 ```
 
-> warning **Warning** The handler must return an instance of the class. A plain JavaScript object, such as `{{ '{' }} user: new UserEntity() {{ '}' }}`, is not serialized correctly. To serialize plain objects, see [Transform plain objects](#transform-plain-objects).
+> warning **Warning** The `class-transformer` decorators apply only to instances of the class. A plain JavaScript object, such as a row returned by a database driver or a copy made with `{{ '{' }} ...user {{ '}' }}`, is serialized as it is, so its `password` is sent. Instances nested in a plain object, such as `{{ '{' }} user: new UserEntity() {{ '}' }}`, are serialized with their decorators. To serialize plain objects, see [Transform plain objects](#transform-plain-objects).
 
 > info **Hint** The `ClassSerializerInterceptor` is imported from `@nestjs/common`.
 
@@ -204,7 +204,7 @@ The service returns user records that include a `password` property, but the cli
 
 When a handler returns an array, as `findAll()` does, the interceptor applies the schema to **each element**, as it does to each object of a [streamed response](/http/streaming-responses#interceptors) on an HTTP route. Pass the schema of a single item, not an array schema.
 
-`null`, `undefined`, primitive values, and `StreamableFile` responses are sent unchanged, as are responses of handlers without a schema.
+The schema isn't applied to a response that is `null`, `undefined`, a primitive value, binary data such as a `Buffer`, or a `StreamableFile`. Responses of handlers without a schema are sent unchanged.
 
 #### Transforming responses with schemas
 
